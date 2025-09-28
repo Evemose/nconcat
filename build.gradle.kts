@@ -13,6 +13,7 @@ dependencies {
 
     implementation("org.openjdk.jmh:jmh-core:1.37")
     implementation("org.openjdk.jmh:jmh-generator-annprocess:1.37")
+    implementation("com.google.guava:guava:33.5.0-jre")
     annotationProcessor("org.openjdk.jmh:jmh-generator-annprocess:1.37")
 
     testImplementation(platform("org.junit:junit-bom:5.10.0"))

@@ -1,6 +1,5 @@
 package nconcat;
 
-import java.util.Arrays;
 import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -12,11 +11,7 @@ public class NConcatSpliterator<T> implements Spliterator<T> {
     private int curIdx;
 
     public NConcatSpliterator(Stream<T>[] streams) {
-        this(
-            getSpliterators(streams),
-            0,
-            streams.length
-        );
+        this(getSpliterators(streams), 0, streams.length);
     }
 
     private NConcatSpliterator(
@@ -25,13 +20,17 @@ public class NConcatSpliterator<T> implements Spliterator<T> {
         int endIdx
     ) {
         this.spliterators = spliterators;
-        this.curIdx = startIdx;
         this.endIdx = endIdx;
+        this.curIdx = startIdx;
     }
 
     @SuppressWarnings("unchecked")
     private static <T> Spliterator<T>[] getSpliterators(Stream<T>[] streams) {
-        return Arrays.stream(streams).map(Stream::spliterator).toArray(Spliterator[]::new);
+        var spliterators = new Spliterator[streams.length];
+        for (var i = 0; i < streams.length; i++) {
+            spliterators[i] = streams[i].spliterator();
+        }
+        return spliterators;
     }
 
     @Override
@@ -50,7 +49,7 @@ public class NConcatSpliterator<T> implements Spliterator<T> {
         if (curIdx >= endIdx - 1) {
             return null;
         }
-        var mid = (curIdx + endIdx) >>> 1;
+        var mid = (curIdx + endIdx) / 2;
         var prefix = new NConcatSpliterator<>(spliterators, curIdx, mid);
         curIdx = mid;
         return prefix;
@@ -72,25 +71,19 @@ public class NConcatSpliterator<T> implements Spliterator<T> {
         return s;
     }
 
-    private int computeCharacteristics() {
-        int characteristics = 0b11111111111111111111111111111111; // all bits set
+    @Override
+    public int characteristics() {
+        int characteristics = Spliterator.ORDERED | Spliterator.SIZED | Spliterator.NONNULL;
         for (var i = curIdx; i < endIdx && characteristics != 0; i++) {
             characteristics &= spliterators[i].characteristics();
         }
-        return characteristics & ~Spliterator.SORTED;
-    }
-
-    @SuppressWarnings("MagicConstant")
-    @Override
-    public int characteristics() {
-        return computeCharacteristics();
+        return characteristics;
     }
 
     @Override
     public void forEachRemaining(Consumer<? super T> action) {
         while (curIdx < endIdx) {
-            spliterators[curIdx].forEachRemaining(action);
-            curIdx++;
+            spliterators[curIdx++].forEachRemaining(action);
         }
     }
 }

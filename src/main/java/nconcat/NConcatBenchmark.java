@@ -1,5 +1,6 @@
 package nconcat;
 
+import com.google.common.collect.Streams;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
 import org.openjdk.jmh.runner.Runner;
@@ -71,6 +72,11 @@ public class NConcatBenchmark {
     }
 
     @Benchmark
+    public void guavaConcat(Blackhole bh) {
+        Streams.concat(streams.get()).forEach(bh::consume);
+    }
+
+    @Benchmark
     public void nconcatToList(Blackhole bh) {
         bh.consume(NConcat.concat(streams.get()).toList());
     }
@@ -83,6 +89,11 @@ public class NConcatBenchmark {
             result = Stream.concat(result, freshStreams[i]);
         }
         bh.consume(result.toList());
+    }
+
+    @Benchmark
+    public void guavaConcatToList(Blackhole bh) {
+        bh.consume(Streams.concat(streams.get()).toList());
     }
 
     @Benchmark
@@ -101,6 +112,11 @@ public class NConcatBenchmark {
     }
 
     @Benchmark
+    public void guavaConcatFindFirst(Blackhole bh) {
+        bh.consume(Streams.concat(streams.get()).findFirst());
+    }
+
+    @Benchmark
     public void nConcatToListWithFilter(Blackhole bh) {
         bh.consume(NConcat.concat(streams.get()).filter(x -> x % 2 == 0).toList());
     }
@@ -113,5 +129,10 @@ public class NConcatBenchmark {
             result = Stream.concat(result, freshStreams[i]);
         }
         bh.consume(result.filter(x -> x % 2 == 0).toList());
+    }
+
+    @Benchmark
+    public void guavaConcatToListWithFilter(Blackhole bh) {
+        bh.consume(Streams.concat(streams.get()).filter(x -> x % 2 == 0).toList());
     }
 }
